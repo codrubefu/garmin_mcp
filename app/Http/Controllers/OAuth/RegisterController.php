@@ -17,7 +17,7 @@ class RegisterController
         if (! is_array($uris) || $uris === [] || ! collect($uris)->every(RedirectUris::allows(...))) {
             return response()->json([
                 'error' => 'invalid_redirect_uri',
-                'error_description' => 'This server only accepts Claude redirect URIs.',
+                'error_description' => 'This server only accepts allowlisted redirect URIs. Add yours to MCP_EXTRA_REDIRECT_URIS.',
             ], 400);
         }
 

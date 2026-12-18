@@ -17,11 +17,11 @@ class RedirectUris
 
         $parts = parse_url($uri);
 
-        // Any port is allowed here because Claude Code picks a new one per session.
+        // Any port is allowed here because CLI clients pick a new one per session.
         return is_array($parts)
             && ($parts['scheme'] ?? null) === 'http'
             && in_array($parts['host'] ?? null, config('connector.loopback_hosts'), true)
-            && ($parts['path'] ?? null) === config('connector.loopback_path')
+            && in_array($parts['path'] ?? '/', config('connector.loopback_paths'), true)
             && array_diff(array_keys($parts), ['scheme', 'host', 'port', 'path']) === [];
     }
 }

@@ -5,10 +5,19 @@ return [
 
     'scope' => 'mcp:use',
 
-    // Claude on the web, Desktop, mobile and Cowork. Claude Code uses a loopback redirect instead.
-    'redirect_uris' => ['https://claude.ai/api/mcp/auth_callback'],
+    // Exact-match redirects: Claude (web, Desktop, mobile), ChatGPT connectors and VS Code,
+    // plus any extra ones from MCP_EXTRA_REDIRECT_URIS (comma-separated), e.g. for Cursor.
+    'redirect_uris' => array_values(array_unique([
+        'https://claude.ai/api/mcp/auth_callback',
+        'https://chatgpt.com/connector_platform_oauth_redirect',
+        'https://vscode.dev/redirect',
+        ...array_filter(array_map('trim', explode(',', (string) env('MCP_EXTRA_REDIRECT_URIS', '')))),
+    ])),
+
+    // CLI and desktop clients use a loopback redirect on a random port:
+    // Claude Code (/callback), Gemini CLI (/oauth/callback), VS Code and others (/).
     'loopback_hosts' => ['localhost', '127.0.0.1'],
-    'loopback_path' => '/callback',
+    'loopback_paths' => ['/callback', '/oauth/callback', '/'],
 
     'code_ttl' => 60,
     'access_token_ttl' => 3600,

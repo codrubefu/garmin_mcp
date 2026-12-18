@@ -1,12 +1,12 @@
-# Garmin Connector pentru Claude
+# Garmin Connector MCP
 
-Server MCP remote, scris în Laravel, care îi dă lui Claude acces de citire la datele tale din Garmin Connect prin Personal API. E gândit pentru un singur utilizator și nu folosește bază de date.
+Server MCP remote, scris în Laravel, care le dă asistenților AI compatibili MCP (Claude, ChatGPT, Gemini CLI, VS Code, Cursor) acces de citire la datele tale din Garmin Connect prin Personal API. E gândit pentru un singur utilizator și nu folosește bază de date.
 
 ## Cum funcționează
 
 - **Garmin:** cheia personală stă în `.env`. Serverul o schimbă pe un token de 24 de ore, păstrat în cache-ul pe fișier.
-- **Claude:** se autentifică prin OAuth cu PKCE. Codurile și tokenurile sunt criptate cu `APP_KEY`, deci nu trebuie salvate. Pe disc se păstrează doar lista celor deja folosite.
-- **Login:** Claude deschide o pagină care îți cere parola, a cărei amprentă (hash) stă în `.env`.
+- **Clienții AI:** se autentifică prin OAuth cu PKCE. Codurile și tokenurile sunt criptate cu `APP_KEY`, deci nu trebuie salvate. Pe disc se păstrează doar lista celor deja folosite.
+- **Login:** clientul deschide o pagină care îți cere parola, a cărei amprentă (hash) stă în `.env`.
 
 ## Ai nevoie de
 
@@ -40,17 +40,39 @@ docker compose up -d
 docker compose exec app php artisan garmin:check
 ```
 
-## Adăugare în Claude
+## Adăugare în clienți
 
-1. În Claude, deschide **Settings → Connectors → Add custom connector**.
-2. Introdu URL-ul `https://domeniul-tau/mcp`.
-3. Conectează-te și introdu parola când ți se cere.
+URL-ul serverului e mereu `https://domeniul-tau/mcp`. La conectare se deschide pagina de login, unde introduci parola.
 
-Pentru Claude Code:
+**Claude** (web, Desktop, mobil): **Settings → Connectors → Add custom connector**, introdu URL-ul și conectează-te.
+
+**Claude Code:**
 
 ```sh
 claude mcp add --transport http garmin https://domeniul-tau/mcp
 ```
+
+**ChatGPT** (necesită un plan care permite Developer Mode): **Settings → Apps & Connectors → Advanced settings → Developer mode**, apoi **Create** connector cu URL-ul de mai sus și autentificare **OAuth**.
+
+**Gemini CLI:** în `~/.gemini/settings.json`:
+
+```json
+{ "mcpServers": { "garmin": { "httpUrl": "https://domeniul-tau/mcp" } } }
+```
+
+apoi, în Gemini CLI, rulează `/mcp auth garmin`.
+
+**VS Code / Cursor:** adaugă serverul în `mcp.json`:
+
+```json
+{ "servers": { "garmin": { "type": "http", "url": "https://domeniul-tau/mcp" } } }
+```
+
+(Cursor folosește cheia `mcpServers` în loc de `servers`.)
+
+**Alt client:** dacă la conectare primești eroarea `invalid_redirect_uri`, adaugă adresa de redirect a clientului în `MCP_EXTRA_REDIRECT_URIS` din `.env` (mai multe se separă prin virgulă), apoi rulează `docker compose up -d`. Cursor, de exemplu, folosește o adresă `cursor://...`.
+
+> WhatsApp și aplicația mobilă Gemini nu pot folosi servere MCP, deci nu se pot conecta direct.
 
 ## Întreținere
 

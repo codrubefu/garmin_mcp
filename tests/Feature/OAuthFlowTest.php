@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use App\OAuth\SealedTokens;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class OAuthFlowTest extends TestCase
@@ -133,7 +133,23 @@ class OAuthFlowTest extends TestCase
             'https loopback' => ['https://localhost/callback', false],
             'loopback with query' => ['http://localhost/callback?x=1', false],
             'claude with extra path' => [self::REDIRECT.'/x', false],
+            'chatgpt' => ['https://chatgpt.com/connector_platform_oauth_redirect', true],
+            'vscode web' => ['https://vscode.dev/redirect', true],
+            'gemini cli loopback' => ['http://localhost:7777/oauth/callback', true],
+            'loopback root' => ['http://127.0.0.1:33418/', true],
+            'loopback without path' => ['http://127.0.0.1:33418', true],
+            'chatgpt lookalike' => ['https://chatgpt.com.evil.example/connector_platform_oauth_redirect', false],
+            'unlisted custom scheme' => ['cursor://anysphere.cursor-retrieval/oauth/user-garmin/callback', false],
         ];
+    }
+
+    public function test_extra_redirect_uris_from_config_are_allowed(): void
+    {
+        $cursor = 'cursor://anysphere.cursor-retrieval/oauth/user-garmin/callback';
+        config(['connector.redirect_uris' => [...config('connector.redirect_uris'), $cursor]]);
+
+        $this->get('/oauth/authorize?'.http_build_query($this->authorizeParams(['redirect_uri' => $cursor])))
+            ->assertOk();
     }
 
     public function test_login_page_is_protected_and_shows_the_redirect_host(): void
