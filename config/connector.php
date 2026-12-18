@@ -5,12 +5,13 @@ return [
 
     'scope' => 'mcp:use',
 
-    // Exact-match redirects: Claude (web, Desktop, mobile), ChatGPT connectors and VS Code,
+    // Exact-match redirects: Claude (web, Desktop, mobile), ChatGPT connectors, VS Code and Meta Muse,
     // plus any extra ones from MCP_EXTRA_REDIRECT_URIS (comma-separated), e.g. for Cursor.
     'redirect_uris' => array_values(array_unique([
         'https://claude.ai/api/mcp/auth_callback',
         'https://chatgpt.com/connector_platform_oauth_redirect',
         'https://vscode.dev/redirect',
+        'https://agent.meta.ai/api/hatch/oauth/callback',
         ...array_filter(array_map('trim', explode(',', (string) env('MCP_EXTRA_REDIRECT_URIS', '')))),
     ])),
 

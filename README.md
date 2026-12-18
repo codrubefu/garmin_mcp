@@ -1,6 +1,6 @@
 # Garmin Connector MCP
 
-Server MCP remote, scris în Laravel, care le dă asistenților AI compatibili MCP (Claude, ChatGPT, Gemini CLI, VS Code, Cursor) acces de citire la datele tale din Garmin Connect prin Personal API. E gândit pentru un singur utilizator și nu folosește bază de date.
+Server MCP remote, scris în Laravel, care le dă asistenților AI compatibili MCP (Claude, ChatGPT, Meta Muse, Gemini CLI, VS Code, Cursor) acces de citire la datele tale din Garmin Connect prin Personal API. E gândit pentru un singur utilizator și nu folosește bază de date.
 
 ## Cum funcționează
 
@@ -53,6 +53,8 @@ claude mcp add --transport http garmin https://domeniul-tau/mcp
 ```
 
 **ChatGPT** (necesită un plan care permite Developer Mode): **Settings → Apps & Connectors → Advanced settings → Developer mode**, apoi **Create** connector cu URL-ul de mai sus și autentificare **OAuth**.
+
+**Meta Muse** (app sau web): cere-i lui Muse în chat să adauge un connector MCP custom cu URL-ul de mai sus, transport Streamable HTTP și autentificare OAuth. Adresa de redirect `https://agent.meta.ai/api/hatch/oauth/callback` e deja permisă. Muse accesează serverul ca un client API, deci căile `/mcp`, `/oauth/*` și `/.well-known/*` nu trebuie să treacă prin vreo protecție anti-bot (de exemplu Cloudflare Bot Fight Mode sau Imunify360).
 
 **Gemini CLI:** în `~/.gemini/settings.json`:
 

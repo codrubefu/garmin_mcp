@@ -135,6 +135,8 @@ class OAuthFlowTest extends TestCase
             'claude with extra path' => [self::REDIRECT.'/x', false],
             'chatgpt' => ['https://chatgpt.com/connector_platform_oauth_redirect', true],
             'vscode web' => ['https://vscode.dev/redirect', true],
+            'meta muse' => ['https://agent.meta.ai/api/hatch/oauth/callback', true],
+            'meta muse lookalike' => ['https://agent.meta.ai.evil.example/api/hatch/oauth/callback', false],
             'gemini cli loopback' => ['http://localhost:7777/oauth/callback', true],
             'loopback root' => ['http://127.0.0.1:33418/', true],
             'loopback without path' => ['http://127.0.0.1:33418', true],
