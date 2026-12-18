@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\OAuth;
 
+use App\Garmin\GarminClient;
+use App\Garmin\GarminException;
 use App\OAuth\RedirectUris;
 use App\OAuth\SealedTokens;
 use Illuminate\Http\RedirectResponse;
@@ -29,11 +31,24 @@ class AuthorizeController
             return $this->form($request, 'Wrong password.', 422);
         }
 
+        $garminKey = $this->garminKey($request->input('garmin_key'));
+
+        if ($garminKey === null) {
+            return $this->form($request, 'Enter your Garmin Personal API key.', 422);
+        }
+
+        try {
+            (new GarminClient($garminKey))->verifyKey();
+        } catch (GarminException $e) {
+            return $this->form($request, $e->getMessage(), 422);
+        }
+
         $code = $tokens->seal(SealedTokens::CODE, [
             'client_id' => $request->input('client_id'),
             'redirect_uri' => $request->input('redirect_uri'),
             'code_challenge' => $request->input('code_challenge'),
             'resource' => $request->input('resource'),
+            'garmin_key' => $garminKey,
         ], config('connector.code_ttl'));
 
         return $this->redirectToClient($request, ['code' => $code, 'iss' => url('/')]);
@@ -80,6 +95,13 @@ class AuthorizeController
         $hash = config('connector.password_hash');
 
         return is_string($password) && is_string($hash) && $hash !== '' && Hash::check($password, $hash);
+    }
+
+    private function garminKey(mixed $input): ?string
+    {
+        $key = is_string($input) ? trim($input) : '';
+
+        return $key !== '' && strlen($key) <= 1024 ? $key : null;
     }
 
     /**

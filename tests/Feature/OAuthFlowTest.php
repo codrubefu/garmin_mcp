@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\OAuth\SealedTokens;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -17,11 +19,20 @@ class OAuthFlowTest extends TestCase
 
     private const PASSWORD = 'correct horse battery staple';
 
+    private const GARMIN_KEY = 'friend-garmin-key';
+
+    private int $garminTokenStatus = 200;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        config(['connector.password_hash' => Hash::make(self::PASSWORD)]);
+        config(['connector.password_hash' => Hash::make(self::PASSWORD), 'garmin.base_url' => 'https://garmin.test']);
+
+        $payload = rtrim(strtr(base64_encode(json_encode(['exp' => time() + 86400])), '+/', '-_'), '=');
+        Http::fake(['garmin.test/personalapitoken-service/*' => fn () => $this->garminTokenStatus === 200
+            ? Http::response("header.{$payload}.signature")
+            : Http::response('', $this->garminTokenStatus)]);
     }
 
     private function challenge(string $verifier = self::VERIFIER): string
@@ -44,10 +55,10 @@ class OAuthFlowTest extends TestCase
         ];
     }
 
-    private function login(array $overrides = [], string $password = self::PASSWORD): TestResponse
+    private function login(array $overrides = [], string $password = self::PASSWORD, string $garminKey = self::GARMIN_KEY): TestResponse
     {
         return $this->withoutMiddleware(PreventRequestForgery::class)
-            ->post('/oauth/authorize', [...$this->authorizeParams($overrides), 'password' => $password]);
+            ->post('/oauth/authorize', [...$this->authorizeParams($overrides), 'password' => $password, 'garmin_key' => $garminKey]);
     }
 
     private function code(array $overrides = []): string
@@ -196,6 +207,42 @@ class OAuthFlowTest extends TestCase
     public function test_a_wrong_password_shows_an_error_and_issues_no_code(): void
     {
         $this->login(password: 'wrong')->assertStatus(422)->assertSee('Wrong password');
+    }
+
+    public function test_login_requires_a_garmin_key(): void
+    {
+        $this->login(garminKey: '  ')->assertStatus(422)->assertSee('Enter your Garmin Personal API key');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_a_garmin_key_that_garmin_rejects_issues_no_code(): void
+    {
+        $this->garminTokenStatus = 401;
+
+        $this->login(garminKey: 'expired-key')->assertStatus(422)->assertSee('Create a new key');
+
+        Http::assertSent(fn (Request $r) => $r->hasHeader('Authorization', 'ApiKey expired-key'));
+    }
+
+    public function test_the_garmin_key_is_not_checked_before_the_password(): void
+    {
+        $this->login(password: 'wrong')->assertStatus(422);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_tokens_carry_the_garmin_key_through_refresh(): void
+    {
+        $sealed = app(SealedTokens::class);
+        $tokens = $this->exchange($this->code())->json();
+
+        $this->assertSame(self::GARMIN_KEY, $sealed->open($tokens['access_token'], SealedTokens::ACCESS)['garmin_key']);
+
+        $refreshed = $this->refresh($tokens['refresh_token'])->json();
+
+        $this->assertSame(self::GARMIN_KEY, $sealed->open($refreshed['access_token'], SealedTokens::ACCESS)['garmin_key']);
+        $this->assertSame(self::GARMIN_KEY, $sealed->open($refreshed['refresh_token'], SealedTokens::REFRESH)['garmin_key']);
     }
 
     public function test_login_fails_when_no_password_is_configured(): void

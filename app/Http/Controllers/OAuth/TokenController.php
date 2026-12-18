@@ -30,7 +30,7 @@ class TokenController
             && (! $request->filled('resource') || $request->input('resource') === url('/mcp'))
             && $this->tokens->consume($claims);
 
-        return $isValid ? $this->issue($claims['client_id']) : $this->error('invalid_grant');
+        return $isValid ? $this->issue($claims['client_id'], $claims['garmin_key'] ?? null) : $this->error('invalid_grant');
     }
 
     private function refresh(Request $request): JsonResponse
@@ -41,7 +41,7 @@ class TokenController
             && (! $request->filled('client_id') || $request->input('client_id') === $claims['client_id'])
             && $this->tokens->consume($claims);
 
-        return $isValid ? $this->issue($claims['client_id']) : $this->error('invalid_grant');
+        return $isValid ? $this->issue($claims['client_id'], $claims['garmin_key'] ?? null) : $this->error('invalid_grant');
     }
 
     private function verifierMatches(mixed $verifier, string $challenge): bool
@@ -55,21 +55,25 @@ class TokenController
         return hash_equals($challenge, $computed);
     }
 
-    private function issue(string $clientId): JsonResponse
+    /** The Garmin key rides inside the sealed tokens, so each person reaches only their own data. */
+    private function issue(string $clientId, ?string $garminKey): JsonResponse
     {
         $accessTtl = config('connector.access_token_ttl');
         $scope = config('connector.scope');
+        $garminClaim = $garminKey === null ? [] : ['garmin_key' => $garminKey];
 
         return response()->json([
             'access_token' => $this->tokens->seal(SealedTokens::ACCESS, [
                 'aud' => url('/mcp'),
                 'client_id' => $clientId,
                 'scope' => $scope,
+                ...$garminClaim,
             ], $accessTtl),
             'token_type' => 'Bearer',
             'expires_in' => $accessTtl,
             'refresh_token' => $this->tokens->seal(SealedTokens::REFRESH, [
                 'client_id' => $clientId,
+                ...$garminClaim,
             ], config('connector.refresh_token_ttl')),
             'scope' => $scope,
         ], 200, ['Cache-Control' => 'no-store']);

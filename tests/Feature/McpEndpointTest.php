@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\OAuth\SealedTokens;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class McpEndpointTest extends TestCase
@@ -47,7 +50,7 @@ class McpEndpointTest extends TestCase
 
         Config::set('app.key', 'base64:'.base64_encode(random_bytes(32)));
         $this->app->forgetInstance('encrypter');
-        \Illuminate\Support\Facades\Crypt::clearResolvedInstance('encrypter');
+        Crypt::clearResolvedInstance('encrypter');
 
         $this->rpc('initialize', [], $this->bearer($token))->assertUnauthorized();
     }
@@ -74,6 +77,28 @@ class McpEndpointTest extends TestCase
         foreach ($tools as $tool) {
             $this->assertTrue($tool['annotations']['readOnlyHint'], $tool['name']);
             $this->assertMatchesRegularExpression('/^[a-z0-9_]+$/', $tool['name']);
+        }
+    }
+
+    public function test_each_connection_reaches_garmin_with_its_own_key(): void
+    {
+        config(['garmin.base_url' => 'https://garmin.test', 'garmin.api_key' => 'server-key']);
+        $payload = rtrim(strtr(base64_encode(json_encode(['exp' => time() + 86400])), '+/', '-_'), '=');
+        Http::fake([
+            'garmin.test/personalapitoken-service/*' => Http::response("header.{$payload}.signature"),
+            '*' => Http::response(['ok' => true]),
+        ]);
+
+        $call = ['name' => 'get_profile_settings', 'arguments' => (object) []];
+
+        foreach (['key-a', 'key-b'] as $key) {
+            $this->rpc('tools/call', $call, $this->bearer($this->accessToken(['aud' => 'https://garmin.test/mcp', 'garmin_key' => $key])))->assertOk();
+        }
+
+        $this->rpc('tools/call', $call, $this->bearer($this->accessToken()))->assertOk();
+
+        foreach (['key-a', 'key-b', 'server-key'] as $key) {
+            Http::assertSent(fn (Request $r) => $r->hasHeader('Authorization', "ApiKey {$key}"));
         }
     }
 }

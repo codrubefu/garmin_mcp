@@ -2,12 +2,12 @@
 
 namespace Tests\Unit;
 
-use PHPUnit\Framework\Attributes\DataProvider;
 use App\Garmin\GarminClient;
 use App\Garmin\GarminException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class GarminClientTest extends TestCase
@@ -120,7 +120,7 @@ class GarminClientTest extends TestCase
     {
         config(['garmin.api_key' => null]);
 
-        $this->expectExceptionMessage('GARMIN_PERSONAL_API_KEY is not set');
+        $this->expectExceptionMessage('No Garmin key for this connection');
 
         app(GarminClient::class)->get('/data');
     }

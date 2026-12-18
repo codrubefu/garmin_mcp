@@ -1,18 +1,18 @@
 # Garmin Connector MCP
 
-Server MCP remote, scris în Laravel, care le dă asistenților AI compatibili MCP (Claude, ChatGPT, Meta Muse, Gemini CLI, VS Code, Cursor) acces de citire la datele tale din Garmin Connect prin Personal API. E gândit pentru un singur utilizator și nu folosește bază de date.
+Server MCP remote, scris în Laravel, care le dă asistenților AI compatibili MCP (Claude, ChatGPT, Meta Muse, Gemini CLI, VS Code, Cursor) acces de citire la datele din Garmin Connect prin Personal API. Mai multe persoane pot folosi același URL, fiecare cu propria cheie Garmin, și nu se folosește bază de date.
 
 ## Cum funcționează
 
-- **Garmin:** cheia personală stă în `.env`. Serverul o schimbă pe un token de 24 de ore, păstrat în cache-ul pe fișier.
-- **Clienții AI:** se autentifică prin OAuth cu PKCE. Codurile și tokenurile sunt criptate cu `APP_KEY`, deci nu trebuie salvate. Pe disc se păstrează doar lista celor deja folosite.
-- **Login:** clientul deschide o pagină care îți cere parola, a cărei amprentă (hash) stă în `.env`.
+- **Login:** clientul deschide o pagină care cere parola comună a serverului (amprenta ei stă în `.env`) și cheia Garmin Personal API a persoanei care se conectează. Serverul verifică cheia la Garmin înainte să accepte conexiunea.
+- **Clienții AI:** se autentifică prin OAuth cu PKCE. Codurile și tokenurile sunt criptate cu `APP_KEY` și conțin cheia Garmin a persoanei, deci fiecare vede doar datele propriului cont și nimic nu trebuie salvat. Pe disc se păstrează doar lista tokenurilor deja folosite.
+- **Garmin:** serverul schimbă fiecare cheie pe un token de 24 de ore, păstrat în cache-ul pe fișier.
 
 ## Ai nevoie de
 
 - Un VPS cu Docker și Docker Compose.
 - Un domeniu care indică spre VPS, cu porturile 80 și 443 libere.
-- O [cheie Garmin Personal API](https://connect.garmin.com/app/settings/personalApiToken). Cheia se afișează o singură dată și expiră după cel mult un an.
+- Pentru fiecare persoană, o [cheie Garmin Personal API](https://connect.garmin.com/app/settings/personalApiToken). Cheia se afișează o singură dată și expiră după cel mult un an.
 
 ## Instalare
 
@@ -30,19 +30,19 @@ Completează în `.env`:
 | `APP_KEY` | rezultatul `key:generate` |
 | `APP_URL` | `https://domeniul-tau`, fără `/` la final |
 | `SERVER_NAME` | `domeniul-tau` |
-| `GARMIN_PERSONAL_API_KEY` | cheia Garmin |
+| `GARMIN_PERSONAL_API_KEY` | opțional: doar pentru conexiunile făcute înainte de cheile per persoană și pentru `garmin:check` |
 | `MCP_OWNER_PASSWORD_HASH` | linia afișată de `mcp:hash-password`, cu tot cu ghilimelele simple |
 
-Pornește serverul și verifică legătura cu Garmin:
+Pornește serverul și verifică legătura cu Garmin (fără `GARMIN_PERSONAL_API_KEY`, comanda îți cere o cheie):
 
 ```sh
 docker compose up -d
-docker compose exec app php artisan garmin:check
+docker compose exec -it app php artisan garmin:check
 ```
 
 ## Adăugare în clienți
 
-URL-ul serverului e mereu `https://domeniul-tau/mcp`. La conectare se deschide pagina de login, unde introduci parola.
+URL-ul serverului e mereu `https://domeniul-tau/mcp`, pentru toată lumea. Dă-le celor care vor să se conecteze URL-ul și parola serverului; fiecare își creează propria cheie Garmin. La conectare se deschide pagina de login, unde se introduc parola și cheia.
 
 **Claude** (web, Desktop, mobil): **Settings → Connectors → Add custom connector**, introdu URL-ul și conectează-te.
 
@@ -78,8 +78,9 @@ apoi, în Gemini CLI, rulează `/mcp auth garmin`.
 
 ## Întreținere
 
-- **Cheie Garmin expirată:** creează alta, actualizeaz-o în `.env`, apoi rulează `docker compose up -d`.
-- **Deconectare de pe toate dispozitivele:** generează un `APP_KEY` nou și repornește.
+- **Cheie Garmin expirată:** persoana își creează alta, apoi deconectează și reconectează connectorul în clientul AI și introduce cheia nouă.
+- **Deconectarea unei singure persoane:** persoana își șterge cheia din setările Garmin; conexiunile ei nu mai primesc date.
+- **Deconectarea tuturor:** generează un `APP_KEY` nou și repornește.
 - **Schimbarea parolei:** rulează din nou `mcp:hash-password`. Clienții deja conectați rămân conectați până schimbi și `APP_KEY`.
 - **În spatele unui reverse proxy:** setează `SERVER_NAME=:80`, publică doar acel port și completează `TRUSTED_PROXIES`.
 

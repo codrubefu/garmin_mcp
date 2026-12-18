@@ -16,6 +16,18 @@ class GarminClient
     /** Reuse a token only while it has more than this many seconds left. */
     private const REFRESH_WINDOW = 3600;
 
+    public function __construct(#[\SensitiveParameter] private ?string $apiKey) {}
+
+    /**
+     * Checks the key by exchanging it for an access token, which stays cached for later requests.
+     *
+     * @throws GarminException
+     */
+    public function verifyKey(): void
+    {
+        $this->token();
+    }
+
     /**
      * @param  array<string, scalar>  $query
      */
@@ -79,7 +91,7 @@ class GarminClient
         if (in_array($response->status(), [401, 403], true)) {
             throw new GarminException(
                 'Garmin rejected the Personal API key, which has probably expired. Create a new key at '
-                .self::KEY_URL.' and update GARMIN_PERSONAL_API_KEY on the server.',
+                .self::KEY_URL.', then reconnect this connector and enter the new key.',
                 $response->status(),
             );
         }
@@ -129,8 +141,8 @@ class GarminClient
 
     private function apiKey(): string
     {
-        return (string) config('garmin.api_key')
-            ?: throw new GarminException('GARMIN_PERSONAL_API_KEY is not set on the server.');
+        return (string) $this->apiKey
+            ?: throw new GarminException('No Garmin key for this connection. Reconnect this connector and enter your Garmin Personal API key.');
     }
 
     /** Tied to the key, so replacing the key stops the old token being used. */

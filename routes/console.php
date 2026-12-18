@@ -18,7 +18,13 @@ Artisan::command('mcp:hash-password', function () {
     $this->line("MCP_OWNER_PASSWORD_HASH='".Hash::make($password)."'");
 })->purpose('Generate the password hash for the .env file');
 
-Artisan::command('garmin:check', function (GarminClient $garmin) {
+Artisan::command('garmin:check {--ask-key : Prompt for a Garmin key instead of using GARMIN_PERSONAL_API_KEY}', function () {
+    $key = $this->option('ask-key') || ! config('garmin.api_key')
+        ? (string) $this->secret('Garmin Personal API key')
+        : config('garmin.api_key');
+
+    $garmin = new GarminClient($key);
+
     try {
         $settings = $garmin->get('/userprofile-service/userprofile/settings');
     } catch (GarminException $e) {
