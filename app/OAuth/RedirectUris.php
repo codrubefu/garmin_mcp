@@ -15,6 +15,12 @@ class RedirectUris
             return true;
         }
 
+        foreach (config('connector.redirect_uri_patterns', []) as $pattern) {
+            if (preg_match($pattern, $uri) === 1) {
+                return true;
+            }
+        }
+
         $parts = parse_url($uri);
 
         // Any port is allowed here because CLI clients pick a new one per session.

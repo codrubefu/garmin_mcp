@@ -28,6 +28,7 @@ class MetadataController
             'code_challenge_methods_supported' => ['S256'],
             'token_endpoint_auth_methods_supported' => ['none'],
             'scopes_supported' => [config('connector.scope'), 'offline_access'],
+            'authorization_response_iss_parameter_supported' => true,
         ]);
     }
 }

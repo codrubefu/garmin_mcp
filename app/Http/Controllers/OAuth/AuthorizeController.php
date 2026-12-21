@@ -51,7 +51,7 @@ class AuthorizeController
             'garmin_key' => $garminKey,
         ], config('connector.code_ttl'));
 
-        return $this->redirectToClient($request, ['code' => $code, 'iss' => url('/')]);
+        return $this->redirectToClient($request, ['code' => $code]);
     }
 
     /** Returns the response that ends the flow, or null if the request is acceptable. */
@@ -112,6 +112,9 @@ class AuthorizeController
         if (is_string($request->input('state'))) {
             $params['state'] = $request->input('state');
         }
+
+        // RFC 9207: every authorization response, errors included, names its issuer.
+        $params['iss'] = url('/');
 
         return redirect()->away($request->input('redirect_uri').'?'.http_build_query($params, '', '&', PHP_QUERY_RFC3986));
     }

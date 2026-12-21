@@ -103,6 +103,7 @@ class OAuthFlowTest extends TestCase
                 'code_challenge_methods_supported' => ['S256'],
                 'token_endpoint_auth_methods_supported' => ['none'],
                 'scopes_supported' => ['mcp:use', 'offline_access'],
+                'authorization_response_iss_parameter_supported' => true,
             ]);
     }
 
@@ -151,6 +152,11 @@ class OAuthFlowTest extends TestCase
             'gemini cli loopback' => ['http://localhost:7777/oauth/callback', true],
             'loopback root' => ['http://127.0.0.1:33418/', true],
             'loopback without path' => ['http://127.0.0.1:33418', true],
+            'chatgpt per-connector' => ['https://chatgpt.com/connector/oauth/AbC123_xY-9', true],
+            'chatgpt per-connector, extra path' => ['https://chatgpt.com/connector/oauth/abc/x', false],
+            'chatgpt per-connector, query' => ['https://chatgpt.com/connector/oauth/abc?x=1', false],
+            'chatgpt per-connector lookalike' => ['https://chatgpt.com.evil.example/connector/oauth/abc', false],
+            'chatgpt per-connector, no id' => ['https://chatgpt.com/connector/oauth/', false],
             'chatgpt lookalike' => ['https://chatgpt.com.evil.example/connector_platform_oauth_redirect', false],
             'unlisted custom scheme' => ['cursor://anysphere.cursor-retrieval/oauth/user-garmin/callback', false],
         ];
@@ -193,6 +199,7 @@ class OAuthFlowTest extends TestCase
 
             $this->assertStringStartsWith(self::REDIRECT.'?error=invalid_request', $location);
             $this->assertStringContainsString('state=state-1', $location);
+            $this->assertStringContainsString('iss='.rawurlencode('https://garmin.test'), $location);
         }
     }
 
