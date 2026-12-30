@@ -23,6 +23,7 @@ class GarminServer extends Server
     protected array $tools = [
         Tools\SearchActivities::class,
         Tools\GetActivity::class,
+        Tools\GetActivityDetails::class,
         Tools\GetSleep::class,
         Tools\GetHrv::class,
         Tools\GetBodyBattery::class,

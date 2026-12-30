@@ -72,7 +72,7 @@ class McpEndpointTest extends TestCase
             ->assertOk()
             ->json('result.tools');
 
-        $this->assertCount(18, $tools);
+        $this->assertCount(19, $tools);
 
         foreach ($tools as $tool) {
             $this->assertTrue($tool['annotations']['readOnlyHint'], $tool['name']);

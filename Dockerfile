@@ -10,6 +10,7 @@ FROM dunglas/frankenphp:1-php8.4
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libcap2-bin \
     && rm -rf /var/lib/apt/lists/* \
+    && install-php-extensions zip \
     && useradd --create-home app \
     && setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \
     && chown -R app:app /data /config
