@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7fc7e6bcbcec0f7e0355ed9425f509bd",
+    "content-hash": "a44f81d604e44f3609574e664e6f8465",
     "packages": [
         {
             "name": "brick/math",
@@ -3345,6 +3345,55 @@
                 "source": "https://github.com/ramsey/uuid/tree/4.9.4"
             },
             "time": "2026-09-16T11:39:30+00:00"
+        },
+        {
+            "name": "sportlog/fit",
+            "version": "v0.7.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/sportlog/fit.git",
+                "reference": "086503fa14cf2858add1ec2c60f1d275289bbc41"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/sportlog/fit/zipball/086503fa14cf2858add1ec2c60f1d275289bbc41",
+                "reference": "086503fa14cf2858add1ec2c60f1d275289bbc41",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.1",
+                "psr/log": "^3.0"
+            },
+            "require-dev": {
+                "nette/php-generator": "^4.2",
+                "phpstan/phpstan": "^2.1",
+                "phpunit/phpunit": "^12.5"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Sportlog\\FIT\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Johannes Aberidis"
+                }
+            ],
+            "description": "A decoder for FIT files",
+            "keywords": [
+                "Fit",
+                "garmin"
+            ],
+            "support": {
+                "issues": "https://github.com/sportlog/fit/issues",
+                "source": "https://github.com/sportlog/fit/tree/v0.7.0"
+            },
+            "time": "2026-10-22T05:26:05+00:00"
         },
         {
             "name": "symfony/clock",
@@ -8926,11 +8975,12 @@
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
-        "php": "^8.3"
+        "php": "^8.3",
+        "ext-zip": "*"
     },
     "platform-dev": {},
     "platform-overrides": {
         "php": "8.3.0"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.6.0"
 }

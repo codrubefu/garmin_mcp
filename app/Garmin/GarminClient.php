@@ -33,31 +33,49 @@ class GarminClient
      */
     public function get(string $path, array $query = []): mixed
     {
-        $response = $this->send($path, $query);
+        $response = $this->request($path, $query);
+
+        return $response->body() === '' ? null : $response->json();
+    }
+
+    /**
+     * Returns the raw bytes of a file.
+     */
+    public function download(string $path): string
+    {
+        return $this->request($path, accept: '*/*')->body();
+    }
+
+    /**
+     * @param  array<string, scalar>  $query
+     */
+    private function request(string $path, array $query = [], string $accept = 'application/json'): Response
+    {
+        $response = $this->send($path, $query, $accept);
 
         if ($response->status() === 401) {
             Cache::forget($this->cacheKey());
-            $response = $this->send($path, $query);
+            $response = $this->send($path, $query, $accept);
         }
 
         if ($response->failed()) {
             throw $this->errorFor($response->status());
         }
 
-        return $response->body() === '' ? null : $response->json();
+        return $response;
     }
 
     /**
      * @param  array<string, scalar>  $query
      */
-    private function send(string $path, array $query): Response
+    private function send(string $path, array $query, string $accept): Response
     {
         $token = $this->token();
 
         try {
             return $this->http()
                 ->withToken($token)
-                ->acceptJson()
+                ->accept($accept)
                 ->get($path, $query);
         } catch (ConnectionException) {
             throw new GarminException('Could not reach Garmin, or the request timed out. Try again shortly.');
